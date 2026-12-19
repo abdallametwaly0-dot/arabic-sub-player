@@ -250,7 +250,9 @@ startAudioBtn.addEventListener("click", async () => {
 
   const target = $("aTarget").value;
   lastSuffix = target;
-  lastBase = audioFiles[0].name.replace(/\.[^.]+$/, "");
+  lastBase = audioFiles[0].name
+    .replace(/\.[^.]+$/, "")
+    .replace(/[ _.-]*part[ _.-]*\d+$/i, "") || "subtitles";
 
   let offset = Math.max(0, parseFloat($("aOffset").value) || 0) * 60;
   const n = audioFiles.length;

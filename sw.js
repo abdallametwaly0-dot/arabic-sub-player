@@ -1,12 +1,14 @@
 // Service worker: makes the app installable and lets the app shell + JS libraries work offline.
 // (The AI model files are cached separately by Transformers.js in the browser cache.)
-const CACHE = "arabic-sub-player-v3";
+const CACHE = "arabic-sub-player-v4";
 const SHELL = [
   "./",
   "index.html",
   "app.js",
   "subs.js",
   "worker.js",
+  "extract.html",
+  "extract.js",
   "style.css",
   "manifest.webmanifest",
   "icon-192.png",

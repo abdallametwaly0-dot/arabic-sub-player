@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f1115">
+  <link rel="icon" href="icon-192.png">
+  <title>تحويل فيديو لصوت</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <main>
+    <h1>تحويل الفيديو لصوت (MP3)</h1>
+    <p class="hint">
+      بيطلّع صوت خفيف مناسب لبرنامج الترجمة، وبيقسّمه أجزاء لو الفيديو طويل.
+      كل حاجة بتحصل على جهازك والفيديو ما بيترفعش لأي مكان.
+    </p>
+
+    <section class="card">
+      <label class="file">
+        <input type="file" id="file" accept="video/*,audio/*,.mkv,.avi,.mov,.webm,.mp4,.m4v,.ts">
+        <span id="fileLabel">اختار الفيديو</span>
+      </label>
+
+      <div class="row">
+        <label>قسّم الصوت كل
+          <select id="seg">
+            <option value="0">من غير تقسيم</option>
+            <option value="15">15 دقيقة</option>
+            <option value="20">20 دقيقة</option>
+            <option value="30" selected>30 دقيقة (مُوصى بيه)</option>
+            <option value="45">45 دقيقة</option>
+            <option value="60">60 دقيقة</option>
+          </select>
+        </label>
+        <label>جودة الصوت
+          <select id="kbps">
+            <option value="24">24 kbps (أصغر حجم)</option>
+            <option value="32" selected>32 kbps (مناسب للكلام)</option>
+            <option value="48">48 kbps</option>
+            <option value="64">64 kbps (أعلى)</option>
+          </select>
+        </label>
+      </div>
+
+      <button id="go" disabled>حوّل لصوت</button>
+      <button id="cancel" class="ghost" hidden>إلغاء</button>
+
+      <div id="bar" class="bar" hidden><div id="barFill"></div></div>
+      <p id="status" class="status">اختار فيديو الأول.</p>
+
+      <div id="results" hidden>
+        <ol id="parts" class="parts"></ol>
+        <button id="dlAll" class="ghost">تحميل كل الأجزاء</button>
+        <p class="hint">
+          بعد التحميل افتح برنامج الترجمة واختار وضع "ترجم ملف صوت"، وارفع كل الأجزاء مرة واحدة.
+          هيرتبهم لوحده ويطلّع ترجمة واحدة.
+        </p>
+      </div>
+
+      <a class="link" href="index.html">الرجوع لبرنامج الترجمة</a>
+    </section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/umd/index.js" crossorigin="anonymous"></script>
+  <script src="extract.js"></script>
+</body>
+</html>
