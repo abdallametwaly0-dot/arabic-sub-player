@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f1115">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <title>مشغل بترجمة عربية</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>مشغل فيديو بترجمة عربية تلقائية</h1>
+    <p class="hint">كل المعالجة بتحصل على جهازك. الفيديو والملفات ما بتترفعش لأي سيرفر.</p>
+
+    <video id="video" controls playsinline></video>
+
+    <section class="card">
+      <label>عايز تعمل إيه؟
+        <select id="mode">
+          <option value="video">طلّع ترجمة من صوت فيديو</option>
+          <option value="audio">ترجم ملف صوت (MP3 / M4A / WAV) أو أكتر من ملف</option>
+          <option value="srt">ترجم ملف ترجمة إنجليزي (SRT) للعربي</option>
+        </select>
+      </label>
+
+      <!-- وضع الفيديو -->
+      <div id="videoPanel">
+        <label class="file">
+          <input type="file" id="file" accept="video/*,audio/*">
+          <span id="fileLabel">اختار فيديو من الموبايل</span>
+        </label>
+
+        <div class="row">
+          <label>لغة الكلام في الفيديو
+            <select id="lang">
+              <option value="auto">اكتشاف تلقائي</option>
+              <option value="english">English</option>
+              <option value="french">Français</option>
+              <option value="spanish">Español</option>
+              <option value="german">Deutsch</option>
+              <option value="turkish">Türkçe</option>
+              <option value="russian">Русский</option>
+              <option value="japanese">日本語</option>
+              <option value="korean">한국어</option>
+              <option value="chinese">中文</option>
+              <option value="hindi">हिन्दी</option>
+              <option value="arabic">عربي</option>
+            </select>
+          </label>
+          <label>المطلوب
+            <select id="target">
+              <option value="ar" selected>ترجمة عربية</option>
+              <option value="en">ترجمة إنجليزية (ملف SRT إنجليزي)</option>
+              <option value="orig">نص بلغة الكلام نفسها</option>
+            </select>
+          </label>
+          <label>جودة الموديل
+            <select id="model">
+              <option value="onnx-community/whisper-tiny">سريع (tiny)</option>
+              <option value="onnx-community/whisper-base" selected>متوازن (base)</option>
+              <option value="onnx-community/whisper-small">أدق وأبطأ (small)</option>
+            </select>
+          </label>
+        </div>
+
+        <button id="start" disabled>ابدأ</button>
+      </div>
+
+      <!-- وضع ملف الترجمة -->
+      <div id="srtPanel" hidden>
+        <label class="file">
+          <input type="file" id="srtFile" accept=".srt,.vtt,text/plain,text/vtt">
+          <span id="srtLabel">اختار ملف الترجمة الإنجليزي (SRT)</span>
+        </label>
+        <label class="file small">
+          <input type="file" id="previewFile" accept="video/*">
+          <span id="previewLabel">فيديو للمعاينة (اختياري)</span>
+        </label>
+        <button id="startSrt" disabled>ترجم الملف للعربي</button>
+      </div>
+
+      <!-- وضع ملفات الصوت -->
+      <div id="audioPanel" hidden>
+        <label class="file">
+          <input type="file" id="audioFiles" multiple
+                 accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg,.opus,.flac">
+          <span id="audioLabel">اختار ملف صوت (أو أكتر من ملف)</span>
+        </label>
+        <ol id="audioList" class="list"></ol>
+        <p class="hint">لو اخترت أكتر من ملف هتتعالج بالترتيب (حسب الاسم) وتطلع ترجمة واحدة بتوقيت متصل.</p>
+
+        <div class="row">
+          <label>لغة الكلام
+            <select id="aLang"></select>
+          </label>
+          <label>المطلوب
+            <select id="aTarget"></select>
+          </label>
+          <label>جودة الموديل
+            <select id="aModel"></select>
+          </label>
+          <label>يبدأ من الدقيقة
+            <input type="number" id="aOffset" min="0" step="0.5" value="0" inputmode="decimal">
+          </label>
+        </div>
+
+        <button id="startAudio" disabled>ابدأ ترجمة الصوت</button>
+      </div>
+
+      <div id="bar" class="bar" hidden><div id="barFill"></div></div>
+      <p id="status" class="status">اختار ملف الأول.</p>
+      <p id="device" class="hint"></p>
+
+      <div class="row" id="exports" hidden>
+        <button id="dlSrt" class="ghost">تحميل SRT</button>
+        <button id="dlVtt" class="ghost">تحميل VTT</button>
+      </div>
+
+      <button id="install" class="ghost" hidden>تثبيت التطبيق على الموبايل</button>
+    </section>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
