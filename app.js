@@ -14,16 +14,21 @@ const MODELS = {
   accurate: "onnx-community/whisper-small",
 };
 const Q_HINT = {
-  fast: "أسرع وأخف على الموبايل، بس دقته أقل.",
-  balanced: "مناسب لأغلب الفيديوهات.",
-  accurate: "أدق، لكن أبطأ بكتير وأتقل على الموبايل.",
+  fast: "أخف وأسرع، لكن ضعيف مع الموسيقى والأغاني والصوت المش واضح. للكلام الواضح بس.",
+  balanced: "مناسب لأغلب الفيديوهات، وبيستحمل شوية موسيقى.",
+  accurate: "الأدق (حتى مع الأغاني)، بس أبطأ وتحميله أكبر (حوالي 240MB أول مرة).",
 };
 const hasWebGPU = "gpu" in navigator;
 
 // ---------------------------------------------------------------- settings
-const DEFAULTS = { lang: "auto", quality: hasWebGPU ? "balanced" : "fast", target: "ar", notify: true, wake: true };
+const DEFAULTS = { lang: "auto", quality: hasWebGPU ? "accurate" : "balanced", target: "ar", notify: true, wake: true };
 function loadSettings() {
-  try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem("mtj.settings") || "{}") }; }
+  try {
+    const saved = JSON.parse(localStorage.getItem("mtj.settings") || "{}");
+    // v2: the tiny model was the old default on phones and it hallucinates a lot, so move those users up one level.
+    if (!saved.v) { if (saved.quality === "fast") saved.quality = "balanced"; saved.v = 2; }
+    return { ...DEFAULTS, ...saved };
+  }
   catch (_) { return { ...DEFAULTS }; }
 }
 const settings = loadSettings();
@@ -665,7 +670,7 @@ async function processParts(job) {
     setOverall(overall(0).f);
 
     await runWorker(
-      { type: "run", audio, lang: job.lang, model, target: job.target, device: hasWebGPU ? "webgpu" : "wasm", offset },
+      { type: "run", audio, lang: job.lang, model, target: job.target, device: hasWebGPU ? "webgpu" : "wasm", offset, key: job.id },
       [audio.buffer],
       {
         onStatus: (t) => setSub(t),
@@ -805,7 +810,7 @@ async function processLive(job) {
       catch (_) { throw new Error(`ما قدرتش أفك صوت المقطع ${i + 1}.`); }
       const partCues = [];
       await runWorker(
-        { type: "run", audio, lang: job.lang, model, target: job.target, device: hasWebGPU ? "webgpu" : "wasm", offset: i * job.segSec },
+        { type: "run", audio, lang: job.lang, model, target: job.target, device: hasWebGPU ? "webgpu" : "wasm", offset: i * job.segSec, key: job.id },
         [audio.buffer],
         {
           onStatus: (t) => setSub(t),
@@ -981,6 +986,16 @@ async function renderSaved() {
 // ---------------------------------------------------------------- PWA
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch((e) => console.warn("SW failed", e));
+  // First visit: once the service worker controls the page, reload once so the page becomes
+  // cross-origin isolated (multi-threaded AI = faster). Never reloads while a job is running.
+  navigator.serviceWorker.ready.then(() => {
+    try {
+      if (self.crossOriginIsolated || sessionStorage.getItem("mtj.coi") || state.running) return;
+      sessionStorage.setItem("mtj.coi", "1");
+      if (navigator.serviceWorker.controller) location.reload();
+      else navigator.serviceWorker.addEventListener("controllerchange", () => { if (!state.running) location.reload(); }, { once: true });
+    } catch (_) { /* ignore */ }
+  });
 }
 let deferredInstall = null;
 window.addEventListener("beforeinstallprompt", (e) => {

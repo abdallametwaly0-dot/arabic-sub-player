@@ -27,7 +27,7 @@
 
 1. اعمل repository على GitHub (مثلاً `arabic-sub-player`) وخليه **Public**.
 2. افتح الـ zip وارفع الملفات دي في جذر الـ repo (مش جوه فولدر):
-   `index.html` `app.js` `subs.js` `store.js` `convert.js` `align.js` `worker.js` `sw.js` `style.css` `manifest.webmanifest` `icon.svg` `icon-192.png` `icon-512.png` `icon-maskable-512.png` `apple-touch-icon.png`
+   `index.html` `app.js` `subs.js` `store.js` `convert.js` `align.js` `asr-util.js` `worker.js` `sw.js` `style.css` `manifest.webmanifest` `icon.svg` `icon-192.png` `icon-512.png` `icon-maskable-512.png` `apple-touch-icon.png`
    - لو كنت رافع نسخة قديمة، **امسح** `extract.html` و`extract.js` (الوظيفة بقت جوه التطبيق).
 3. Settings ← Pages ← Deploy from a branch ← `main` ← `/ (root)` ← Save.
 4. الرابط: `https://USERNAME.github.io/arabic-sub-player/`
@@ -60,6 +60,14 @@
 - في الأول لازم الصوت يتحوّل (دقايق قليلة حسب طول الفيديو) وبعدها الترجمة تبدأ.
 - سرعة الترجمة بتعتمد على الجهاز. من غير WebGPU ممكن تكون أبطأ من التشغيل العادي، فالفيديو هيقف كل شوية. جرّب جودة "سريع".
 - في الآخر بيطلع ملف SRT كامل زي الأول.
+
+## 🎯 جودة الترجمة والسرعة
+
+- **سريع** (tiny): للكلام الواضح بس. بيهلوس مع الموسيقى والأغاني.
+- **متوازن** (base): الافتراضي. كويس للكلام وفيه شوية موسيقى.
+- **دقيق** (small): الأفضل، حتى مع الأغاني. أبطأ وتحميله حوالي 240MB أول مرة (بيتخزّن بعد كده).
+- التطبيق بيكتشف لغة الكلام بنفسه، وبيمسك حلقات التكرار (نفس الجملة مليون مرة) ويعيد المحاولة.
+- بعد أول فتح، التطبيق بيعمل Reload مرة واحدة لوحده عشان يشغّل الموديل على أكتر من نواة للمعالج (أسرع).
 
 ---
 
