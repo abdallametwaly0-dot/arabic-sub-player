@@ -1,18 +1,21 @@
 // Service worker: makes the app installable and lets the app shell + JS libraries work offline.
 // (The AI model files are cached separately by Transformers.js in the browser cache.)
-const CACHE = "arabic-sub-player-v4";
+const CACHE = "mtj-v5";
 const SHELL = [
   "./",
   "index.html",
   "app.js",
   "subs.js",
+  "store.js",
+  "convert.js",
   "worker.js",
-  "extract.html",
-  "extract.js",
   "style.css",
   "manifest.webmanifest",
+  "icon.svg",
   "icon-192.png",
   "icon-512.png",
+  "icon-maskable-512.png",
+  "apple-touch-icon.png",
 ];
 
 self.addEventListener("install", (e) => {
@@ -38,8 +41,10 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy));
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(req, copy));
+          }
           return res;
         })
         .catch(() => caches.match(req).then((r) => r || caches.match("index.html")))
@@ -63,4 +68,15 @@ self.addEventListener("fetch", (e) => {
       )
     );
   }
+});
+
+// Tapping the "translation is ready" notification brings the app back.
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const c of list) if ("focus" in c) return c.focus();
+      return self.clients.openWindow("./");
+    })
+  );
 });

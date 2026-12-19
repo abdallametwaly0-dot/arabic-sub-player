@@ -1,11 +1,11 @@
-// Pure helpers: subtitle time formatting, export and parsing (SRT / VTT).
+// Pure helpers: subtitle time formatting, export, parsing and light clean-up (SRT / VTT).
 
 function pad(n, l = 2) {
   return String(n).padStart(l, "0");
 }
 
 export function fmtTime(sec, comma) {
-  const ms = Math.round(sec * 1000);
+  const ms = Math.round(Math.max(0, sec) * 1000);
   const h = Math.floor(ms / 3600000);
   const m = Math.floor((ms % 3600000) / 60000);
   const s = Math.floor((ms % 60000) / 1000);
@@ -58,4 +58,36 @@ export function parseSubs(raw) {
     });
   }
   return out;
+}
+
+// Breaks a long line into two balanced lines (subtitles read better that way).
+export function wrapText(text, max = 42) {
+  const t = text.replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  const words = t.split(" ");
+  if (words.length < 2) return t;
+  let best = 0;
+  let bestDiff = Infinity;
+  let acc = 0;
+  for (let i = 0; i < words.length - 1; i++) {
+    acc += words[i].length + (i ? 1 : 0);
+    const diff = Math.abs(t.length / 2 - acc);
+    if (diff < bestDiff) { bestDiff = diff; best = i; }
+  }
+  return words.slice(0, best + 1).join(" ") + "\n" + words.slice(best + 1).join(" ");
+}
+
+// Sorts, drops empty lines, fixes overlaps and wraps long lines. Used right before export.
+export function normalizeCues(list, { wrap = true } = {}) {
+  const c = list
+    .filter((x) => x && x.text && x.text.trim())
+    .map((x) => ({ start: x.start, end: x.end, text: x.text.trim() }))
+    .sort((a, b) => a.start - b.start);
+  for (let i = 0; i < c.length; i++) {
+    if (!(c[i].end > c[i].start)) c[i].end = c[i].start + 1.5;
+    const next = c[i + 1];
+    if (next && c[i].end > next.start) c[i].end = Math.max(c[i].start + 0.3, next.start - 0.02);
+    if (wrap) c[i].text = wrapText(c[i].text);
+  }
+  return c;
 }
