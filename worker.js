@@ -1,10 +1,10 @@
 // Web Worker: speech recognition (Whisper) + English->Arabic translation, all in the browser.
 import { pipeline, env } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1";
+import { windowEnd, speechSegments, snapCue } from "./align.js";
 
 env.allowLocalModels = false;
 
 const SR = 16000;
-const WIN = 30 * SR;
 const post = (m) => self.postMessage(m);
 
 let asr = null;
@@ -117,15 +117,21 @@ async function runVideo({ audio, lang, model, device, target, offset = 0 }) {
   post({ type: "status", text: "بحلل الصوت..." });
   const opts = whisperOpts(lang, target);
 
-  for (let off = 0; off < total; off += WIN) {
-    const slice = audio.subarray(off, Math.min(off + WIN, total));
+  let prevEnd = 0;
+  let off = 0;
+  while (off < total) {
+    const end = windowEnd(audio, SR, off);
+    const slice = audio.subarray(off, end);
+    const dur = slice.length / SR;
 
     if (rms(slice) > 0.003) {
       const out = await recognizer(slice, opts);
       const chunks =
         out.chunks && out.chunks.length
           ? out.chunks
-          : [{ text: out.text, timestamp: [0, slice.length / SR] }];
+          : [{ text: out.text, timestamp: [0, dur] }];
+      const segs = speechSegments(slice, SR);
+      const base = offset + off / SR;
 
       for (const c of chunks) {
         const text = (c.text || "").trim();
@@ -137,15 +143,18 @@ async function runVideo({ audio, lang, model, device, target, offset = 0 }) {
           if (!result) continue;
         }
 
-        const base = offset + off / SR;
-        const s = base + (c.timestamp?.[0] ?? 0);
-        let e = base + (c.timestamp?.[1] ?? (c.timestamp?.[0] ?? 0) + 3);
+        let s = c.timestamp?.[0] ?? 0;
+        let e = c.timestamp?.[1] ?? s + 3;
         if (e <= s) e = s + 2;
-        post({ type: "cue", start: s, end: e, text: result });
+        s = Math.min(s, dur);
+        [s, e] = snapCue(s, Math.min(e, dur), segs, dur, prevEnd);
+        prevEnd = e;
+        post({ type: "cue", start: base + s, end: base + e, text: result });
       }
     }
 
-    post({ type: "progress", pct: Math.min(100, ((off + WIN) / total) * 100) });
+    off = end;
+    post({ type: "progress", pct: Math.min(100, (off / total) * 100) });
   }
 
   post({ type: "done" });

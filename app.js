@@ -78,7 +78,28 @@ function toast(msg) {
   toastTimer = setTimeout(() => { t.hidden = true; }, 3600);
 }
 
+// داخل تطبيق الأندرويد (Capacitor) التحميل بـ <a download> مش بيشتغل، فبنحفظ الملف ونفتح قايمة المشاركة/الحفظ.
+const native = () => !!(window.Capacitor?.isNativePlatform?.() && window.Capacitor?.Plugins?.Filesystem && window.Capacitor?.Plugins?.Share);
+const blobToB64 = (blob) => new Promise((res, rej) => {
+  const r = new FileReader();
+  r.onload = () => res(String(r.result).split(",")[1] || "");
+  r.onerror = () => rej(r.error);
+  r.readAsDataURL(blob);
+});
+async function saveNative(name, blob) {
+  const { Filesystem, Share } = window.Capacitor.Plugins;
+  const data = await blobToB64(blob);
+  await Filesystem.writeFile({ path: name, data, directory: "CACHE", recursive: true });
+  const { uri } = await Filesystem.getUri({ path: name, directory: "CACHE" });
+  await Share.share({ title: name, files: [uri], dialogTitle: "احفظ أو ابعت الملف" });
+}
 function dlBlob(name, blob) {
+  if (native()) {
+    saveNative(name, blob).catch((e) => {
+      if (!/cancel/i.test(String(e?.message || e))) toast("مقدرتش أحفظ الملف: " + (e?.message || e));
+    });
+    return;
+  }
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -440,7 +461,7 @@ function showResult(job, { audio = false } = {}) {
     $("vlcName").textContent = name;
     $("resInfo").textContent = `${state.cues.length} سطر مترجم. اتأكد من النص تحت وعدّل أي غلطة قبل التحميل.`;
     $("dlAudio").hidden = job.kind !== "video";
-    $("shareSrt").hidden = !(navigator.share && navigator.canShare);
+    $("shareSrt").hidden = !(native() || (navigator.share && navigator.canShare));
   }
   $("result").scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -480,6 +501,7 @@ $("dlVtt").addEventListener("click", () => dlText(`${state.resultBase}.vtt`, toV
 $("shareSrt").addEventListener("click", async () => {
   const name = `${state.resultBase}.srt`;
   const file = new File([toSrt(normalizeCues(state.cues))], name, { type: "application/x-subrip" });
+  if (native()) return dlBlob(name, file);
   try {
     if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: name });
     else toast("المشاركة مش مدعومة هنا. استخدم زرار التحميل.");

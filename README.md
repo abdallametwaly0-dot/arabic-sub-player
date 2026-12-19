@@ -27,7 +27,7 @@
 
 1. اعمل repository على GitHub (مثلاً `arabic-sub-player`) وخليه **Public**.
 2. افتح الـ zip وارفع الملفات دي في جذر الـ repo (مش جوه فولدر):
-   `index.html` `app.js` `subs.js` `store.js` `convert.js` `worker.js` `sw.js` `style.css` `manifest.webmanifest` `icon.svg` `icon-192.png` `icon-512.png` `icon-maskable-512.png` `apple-touch-icon.png`
+   `index.html` `app.js` `subs.js` `store.js` `convert.js` `align.js` `worker.js` `sw.js` `style.css` `manifest.webmanifest` `icon.svg` `icon-192.png` `icon-512.png` `icon-maskable-512.png` `apple-touch-icon.png`
    - لو كنت رافع نسخة قديمة، **امسح** `extract.html` و`extract.js` (الوظيفة بقت جوه التطبيق).
 3. Settings ← Pages ← Deploy from a branch ← `main` ← `/ (root)` ← Save.
 4. الرابط: `https://USERNAME.github.io/arabic-sub-player/`
@@ -50,3 +50,21 @@
 - الاكتشاف التلقائي للغة مش مضمون، فلو طلع غلط اختار اللغة بنفسك.
 - الفيديو بيتقري على مراحل، بس الملفات الكبيرة جداً (كذا جيجا) ما اتجرّبتش.
 - زرار المشاركة بيظهر بس لو المتصفح بيدعمه.
+
+---
+
+## 📦 عمل APK (يتبني تلقائي على GitHub)
+
+المشروع فيه ملفات جاهزة تبني APK من غير ما تثبّت حاجة على جهازك:
+
+- `package.json`
+- `capacitor.config.json`
+- `.github/workflows/build-apk.yml`
+
+**الخطوات:**
+1. ارفع الملفات دي في نفس الـ repo مع ملفات التطبيق. الملف `build-apk.yml` من الموبايل: Add file ← Create new file ← في خانة الاسم اكتب `.github/workflows/build-apk.yml` (الشرطة المائلة بتعمل الفولدرات) والصق محتوى الملف.
+2. روح تبويب **Actions** ← **Build APK** ← **Run workflow**. (بيشتغل لوحده كمان مع أي تعديل.)
+3. استنى 5-10 دقايق. لما يخلص روح **Releases** ← **APK الأخير** ← حمّل `video-translator.apk`.
+4. ثبّته على الموبايل (هيطلب تسمح بالتثبيت من مصدر غير معروف لأنه نسخة تجريبية Debug).
+
+**ملاحظات:** الـ APK ده غير موقّع للنشر على Google Play. أول بناء ممكن يحتاج تعديل بسيط لو ظهر خطأ في سجل الـ Actions. التحميل جوه الـ APK بيفتح قايمة مشاركة/حفظ (احفظ الـ SRT في فولدر الفيديو عشان VLC يلقطه). الشغل في الخلفية مع قفل الشاشة لسه مش مضمون: أندرويد ممكن يوقف الـ WebView، فخلّي الشاشة مفتوحة أثناء الترجمة الطويلة (التطبيق بيطلب منع انطفاء الشاشة).

@@ -1,0 +1,9 @@
+{
+  "appId": "com.abdallah.videotranslator",
+  "appName": "مترجم الفيديو",
+  "webDir": "www",
+  "backgroundColor": "#0b0d14",
+  "android": {
+    "allowMixedContent": false
+  }
+}

@@ -1,6 +1,6 @@
 // Service worker: makes the app installable and lets the app shell + JS libraries work offline.
 // (The AI model files are cached separately by Transformers.js in the browser cache.)
-const CACHE = "mtj-v5";
+const CACHE = "mtj-v7";
 const SHELL = [
   "./",
   "index.html",
@@ -8,7 +8,7 @@ const SHELL = [
   "subs.js",
   "store.js",
   "convert.js",
-  "worker.js",
+  "worker.js", "align.js",
   "style.css",
   "manifest.webmanifest",
   "icon.svg",
