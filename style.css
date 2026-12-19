@@ -278,3 +278,14 @@ select:focus, input[type="number"]:focus { border-color: var(--accent); }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .okmark circle, .okmark path { stroke-dashoffset: 0; }
 }
+
+/* live mode */
+.player { position: relative; }
+.live-bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; padding: 9px 12px; background: var(--card); border-top: 1px solid var(--line); font-size: .84rem; }
+.live-bar #liveStat { color: var(--muted); }
+.live-bar #liveStat.ok { color: var(--accent2, #22d3c5); }
+.live-opt { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.live-wait { position: absolute; inset: 0 0 auto 0; height: 42vh; max-height: 100%; display: flex; gap: 10px; align-items: center; justify-content: center; background: rgba(0, 0, 0, .55); color: #fff; font-weight: 600; pointer-events: none; }
+.live-wait .spin { width: 20px; height: 20px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .3); border-top-color: #fff; animation: lspin .8s linear infinite; }
+@keyframes lspin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .live-wait .spin { animation: none; } }

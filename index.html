@@ -68,6 +68,11 @@
 
         <div id="playerWrap" class="player" hidden>
           <video id="video" controls playsinline preload="metadata"></video>
+          <div id="liveWait" class="live-wait" hidden><span class="spin"></span><span>بترجم المشهد ده... ثواني</span></div>
+          <div id="liveBar" class="live-bar" hidden>
+            <span id="liveStat">الترجمة بتجهز...</span>
+            <label class="live-opt"><input type="checkbox" id="optAutoPause" checked><span>وقّف الفيديو لو الترجمة لسه</span></label>
+          </div>
         </div>
       </section>
 
@@ -144,7 +149,8 @@
 
       <!-- ===== actions ===== -->
       <div class="actions" id="actions">
-        <button id="goVideo" class="btn primary" type="button" disabled><svg class="ic"><use href="#i-play"/></svg><span>ابدأ الترجمة</span></button>
+        <button id="goLive" class="btn primary" type="button" disabled><svg class="ic"><use href="#i-play"/></svg><span>شغّل وترجم مباشر</span></button>
+        <button id="goVideo" class="btn ghost" type="button" disabled>ترجمة كاملة وملف SRT</button>
         <button id="goAudioOnly" class="btn ghost" type="button" disabled>حوّل لصوت بس</button>
         <button id="goAudio" class="btn primary" type="button" hidden disabled><svg class="ic"><use href="#i-play"/></svg><span>ترجم الصوت</span></button>
         <button id="goSrt" class="btn primary" type="button" hidden disabled><svg class="ic"><use href="#i-play"/></svg><span>ترجم الملف</span></button>

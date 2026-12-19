@@ -222,6 +222,8 @@ function setTab(t) {
   for (const id of ["video", "audio", "srt"]) $("tab-" + id).hidden = id !== t;
   $("settings").hidden = t === "srt";
   $("goVideo").hidden = t !== "video";
+  $("goLive").hidden = t !== "video";
+  $("goVideo").hidden = t !== "video";
   $("goAudioOnly").hidden = t !== "video";
   $("goAudio").hidden = t !== "audio";
   $("goSrt").hidden = t !== "srt";
@@ -231,6 +233,7 @@ document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () 
 
 function refreshButtons() {
   const busy = state.running;
+  $("goLive").disabled = busy || !state.videoFile;
   $("goVideo").disabled = busy || !state.videoFile;
   $("goAudioOnly").disabled = busy || !state.videoFile;
   $("goAudio").disabled = busy || state.audioFiles.length === 0;
@@ -319,14 +322,14 @@ async function checkExisting(f) {
   if (job.status === "done") {
     $("bannerText").textContent = "الفيديو ده اتترجم قبل كده والنتيجة محفوظة.";
     A.textContent = "اعرض الترجمة"; A.onclick = () => { banner.hidden = true; openJob(job.id); };
-    B.textContent = "ترجمه من جديد"; B.onclick = () => { banner.hidden = true; startVideo(); };
+    B.textContent = "ترجمه من جديد"; B.onclick = () => { banner.hidden = true; startLive(); };
   } else if (job.nParts > 0 && job.done < job.nParts) {
     const pct = Math.round((job.done / job.nParts) * 100);
     $("bannerText").textContent = job.status === "audio"
       ? "الصوت اتحوّل قبل كده (من غير ترجمة)."
       : `لقيت شغل محفوظ لنفس الفيديو (${pct}%).`;
     A.textContent = "كمّل من حيث وقفت"; A.onclick = () => { banner.hidden = true; resumeJob(job.id); };
-    B.textContent = "ابدأ من الأول"; B.onclick = () => { banner.hidden = true; startVideo(); };
+    B.textContent = "ابدأ من الأول"; B.onclick = () => { banner.hidden = true; startLive(); };
   } else {
     return;
   }
@@ -384,8 +387,11 @@ function addLine(cue) {
 
   const ul = $("lines");
   const nearBottom = ul.scrollHeight - ul.scrollTop - ul.clientHeight < 80;
-  ul.appendChild(li);
-  if (nearBottom && state.running) ul.scrollTop = ul.scrollHeight;
+  li.dataset.start = String(cue.start);
+  let before = null;
+  for (let n = ul.lastElementChild; n && parseFloat(n.dataset.start) > cue.start; n = n.previousElementSibling) before = n;
+  if (before) ul.insertBefore(li, before); else ul.appendChild(li);
+  if (nearBottom && state.running && !before) ul.scrollTop = ul.scrollHeight;
   $("transcript").hidden = false;
   $("trCount").textContent = `${state.cues.length} سطر`;
 }
@@ -598,7 +604,7 @@ async function startAudio() {
 }
 
 async function runJob(job, src, { audioOnly = false } = {}) {
-  return withRun(job, { steps: true, title: audioOnly ? "بحوّل الفيديو لصوت" : "جاري الترجمة" }, async () => {
+  return withRun(job, { steps: true, title: audioOnly ? "بحوّل الفيديو لصوت" : job.live ? "بترجم وانت بتتفرج" : "جاري الترجمة" }, async () => {
     resetTranscript();
 
     if (job.nParts === 0) {
@@ -621,7 +627,7 @@ async function runJob(job, src, { audioOnly = false } = {}) {
       await store.putJob(job);
     }
 
-    await processParts(job);
+    await (job.live ? processLive(job) : processParts(job));
   });
 }
 
@@ -680,6 +686,152 @@ async function processParts(job) {
     job.lineCount = state.cues.length;
     await store.putCues(job.id, i, partCues);
     await store.putJob(job);
+  }
+
+  job.status = "done";
+  job.lineCount = state.cues.length;
+  await store.putJob(job);
+  setStage(3);
+  setOverall(1);
+  showResult(job);
+  renderSaved();
+  notifyDone("الترجمة جاهزة", `${job.base}: ${state.cues.length} سطر`);
+}
+
+// ---------------------------------------------------------------- live mode (play + translate like YouTube captions)
+const LIVE_SEG = 60;
+
+async function startLive() {
+  const f = state.videoFile;
+  if (!f || state.running) return;
+  const id = jobId(f);
+  try { await store.deleteJob(id); } catch (_) { /* ignore */ }
+  const job = newJob({ id, kind: "video", name: f.name, base: baseName(f.name), size: f.size, segSec: LIVE_SEG, live: true, doneParts: [] });
+  try { $("playerWrap").scrollIntoView({ behavior: "smooth", block: "start" }); } catch (_) { /* ignore */ }
+  return runJob(job, { file: f });
+}
+
+// Next part to translate: the one under the playhead, then the ones after it, then the earlier ones.
+function pickNextPart(job, done) {
+  const cur = Math.max(0, Math.min(job.nParts - 1, Math.floor(($("video").currentTime || 0) / job.segSec)));
+  for (let k = cur; k < job.nParts; k++) if (!done.has(k)) return k;
+  for (let k = 0; k < cur; k++) if (!done.has(k)) return k;
+  return -1;
+}
+
+function liveTick() {
+  const L = state.live;
+  if (!L) return;
+  const v = $("video");
+  const job = L.job;
+  const idx = Math.max(0, Math.min(job.nParts - 1, Math.floor((v.currentTime || 0) / job.segSec)));
+  const ready = L.done.has(idx);
+  const stat = $("liveStat");
+  const pct = Math.round((L.done.size / job.nParts) * 100);
+  if (ready) {
+    stat.textContent = `الترجمة شغالة ✓ · اترجم ${pct}% من الفيديو`;
+    stat.classList.add("ok");
+  } else {
+    stat.classList.remove("ok");
+    stat.textContent = L.busy === idx ? `بترجم المقطع ده... ${Math.round(L.pct || 0)}%` : `المقطع ده مستني دوره · اترجم ${pct}% من الفيديو`;
+  }
+  if (!ready && !v.paused && !v.ended && $("optAutoPause").checked && L.override !== idx) {
+    L.selfPause = true;
+    L.pausedByUs = true;
+    v.pause();
+  }
+  const waiting = L.pausedByUs && !ready;
+  $("liveWait").hidden = !waiting;
+  if (ready && L.pausedByUs) {
+    L.pausedByUs = false;
+    $("liveWait").hidden = true;
+    v.play?.().catch(() => {});
+  }
+}
+
+function liveStart(L) {
+  const v = $("video");
+  L.onPause = () => { if (L.selfPause) L.selfPause = false; else L.pausedByUs = false; liveTick(); };
+  L.onPlay = () => {
+    if (L.pausedByUs) { // user insists on playing without translation
+      L.pausedByUs = false;
+      L.override = Math.floor((v.currentTime || 0) / L.job.segSec);
+    }
+    liveTick();
+  };
+  L.onSeek = () => { L.override = -1; liveTick(); };
+  v.addEventListener("pause", L.onPause);
+  v.addEventListener("play", L.onPlay);
+  v.addEventListener("seeked", L.onSeek);
+  L.timer = setInterval(liveTick, 400);
+  $("liveBar").hidden = false;
+  liveTick();
+}
+
+function liveStop() {
+  const L = state.live;
+  if (!L) return;
+  const v = $("video");
+  v.removeEventListener("pause", L.onPause);
+  v.removeEventListener("play", L.onPlay);
+  v.removeEventListener("seeked", L.onSeek);
+  clearInterval(L.timer);
+  $("liveWait").hidden = true;
+  $("liveBar").hidden = true;
+  state.live = null;
+}
+
+async function processLive(job) {
+  setStage(2);
+  const model = MODELS[job.quality] || MODELS.balanced;
+  const prev = await store.loadCues(job.id);
+  prev.forEach(addLine);
+
+  const L = { job, done: new Set(job.doneParts || []), busy: -1, pct: 0, override: -1 };
+  state.live = L;
+  liveStart(L);
+  try {
+    for (;;) {
+      if (state.cancel) throw new Error("cancelled");
+      const i = pickNextPart(job, L.done);
+      if (i < 0) break;
+      L.busy = i;
+      L.pct = 0;
+      setStatus(`بترجم المقطع ${i + 1} من ${job.nParts}...`);
+      const blob = await store.getPart(job.id, i);
+      if (!blob) throw new Error("ملف الصوت المحفوظ مش موجود. ابدأ من الأول.");
+      let audio;
+      try { audio = await decodeAudio(blob); }
+      catch (_) { throw new Error(`ما قدرتش أفك صوت المقطع ${i + 1}.`); }
+      const partCues = [];
+      await runWorker(
+        { type: "run", audio, lang: job.lang, model, target: job.target, device: hasWebGPU ? "webgpu" : "wasm", offset: i * job.segSec },
+        [audio.buffer],
+        {
+          onStatus: (t) => setSub(t),
+          onDownload: (m) => setSub(`تحميل ${m.label} (أول مرة بس): ${Math.round(m.pct)}%`),
+          onCue: (c) => { partCues.push({ start: c.start, end: c.end, text: c.text }); addLine(c); },
+          onProgress: (p) => {
+            L.pct = p;
+            const f2 = (L.done.size + p / 100) / job.nParts;
+            setOverall(CONV_W + (1 - CONV_W) * f2);
+            setSub("");
+            updateEta(f2);
+            liveTick();
+          },
+        }
+      );
+      L.done.add(i);
+      L.busy = -1;
+      job.doneParts = [...L.done];
+      job.done = L.done.size;
+      job.lineCount = state.cues.length;
+      await store.putCues(job.id, i, partCues);
+      await store.putJob(job);
+      liveTick();
+    }
+  } finally {
+    liveStop();
   }
 
   job.status = "done";
@@ -756,6 +908,7 @@ async function removeJob(id) {
   renderSaved();
 }
 
+$("goLive").addEventListener("click", startLive);
 $("goVideo").addEventListener("click", startVideo);
 $("goAudioOnly").addEventListener("click", startAudioOnly);
 $("goAudio").addEventListener("click", startAudio);
